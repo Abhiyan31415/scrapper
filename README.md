@@ -184,6 +184,275 @@ Example: 1758869441681-2hwusde7dat0-employee_photo.jpg
 - **Features**: Systematic renaming, database ID correlation
 - **Output**: Renamed files + updated SQL
 
+## 📋 Comprehensive File Documentation
+
+### **Python Scripts**
+
+#### `employees_media/media_scraper.py`
+**Primary Function**: Main orchestrator for all media content scraping
+- **What it does**: 
+  - Scrapes homepage sliders, gallery images, logos, and employee photos
+  - Implements systematic file naming with timestamp-hash-description pattern
+  - Handles multiple image sources and formats (jpg, png, gif, webp)
+  - Integrates with Backblaze B2 cloud storage for URL generation
+  - Generates PostgreSQL INSERT statements with proper JSONB formatting
+- **Key Features**:
+  - Multi-threaded downloading for performance
+  - Error handling with retry logic
+  - Duplicate detection and prevention
+  - File size validation and metadata extraction
+  - Category-based organization (employees/, gallery/, sliders/, logos/, misc/)
+- **Output Files**:
+  - Downloaded images in `assets_employees_media/`
+  - `insert_media_b2_updated.sql` with media records
+- **Dependencies**: BeautifulSoup4, requests, pathlib, hashlib
+
+#### `employees_media/download_employee_photos.py`
+**Primary Function**: Specialized employee photo extraction and management
+- **What it does**:
+  - Targets employee profile pages for photo extraction
+  - Maps photos to employee database records via photoMediaId
+  - Handles staff directory pages with pagination
+  - Processes employee name-photo correlations
+- **Key Features**:
+  - Employee ID to photo mapping
+  - Name-based photo identification
+  - Profile page parsing with fallback mechanisms
+  - Database relationship maintenance
+- **Output Files**:
+  - Employee photos with systematic naming
+  - `update_employee_photos.sql` for photoMediaId mapping
+- **Dependencies**: BeautifulSoup4, requests, re (regex)
+
+#### `employees_media/reorganize_and_update.py`
+**Primary Function**: File organization and database synchronization utility
+- **What it does**:
+  - Reorganizes downloaded files into proper directory structure
+  - Updates database records to reflect new file locations
+  - Validates file integrity after reorganization
+  - Synchronizes file paths between filesystem and database
+- **Key Features**:
+  - Batch file moving with progress tracking
+  - Database path updates with transaction safety
+  - Broken link detection and cleanup
+  - Duplicate file resolution
+- **Output Files**:
+  - Reorganized file structure
+  - Updated SQL statements for path corrections
+- **Dependencies**: os, shutil, pathlib
+
+#### `employees_media/image_downloader.py`
+**Primary Function**: Generic image downloading utility with robust error handling
+- **What it does**:
+  - Downloads images from URLs with retry logic
+  - Validates image formats and file integrity
+  - Handles various HTTP response codes and redirects
+  - Implements rate limiting to respect server resources
+- **Key Features**:
+  - Exponential backoff retry mechanism
+  - MIME type validation
+  - Progress tracking with tqdm
+  - Memory-efficient streaming downloads
+  - Custom headers for legitimate scraping
+- **Output Files**:
+  - Downloaded image files
+  - Download log files
+- **Dependencies**: requests, tqdm, mimetypes
+
+#### `employees_media/rename_employees.py`
+**Primary Function**: Batch renaming tool for systematic file organization
+- **What it does**:
+  - Renames files to follow project naming conventions
+  - Updates database records with new filenames
+  - Maintains file extension and metadata
+  - Handles special characters in Nepali filenames
+- **Key Features**:
+  - Pattern-based renaming with timestamp-hash system
+  - Database synchronization during rename operations
+  - Rollback capability for failed operations
+  - Unicode filename support for Nepali text
+- **Output Files**:
+  - Renamed files following project conventions
+  - Updated SQL statements with new filenames
+- **Dependencies**: os, re, unicodedata
+
+#### `documents_scrapper/pdf_publications_scraper.py`
+**Primary Function**: Comprehensive PDF document extraction and processing
+- **What it does**:
+  - Scrapes PDF publications from /publications page
+  - Downloads actual files and calculates real file sizes
+  - Handles URL-encoded Nepali filenames properly
+  - Extracts document metadata (title, description, date)
+  - Generates complete database records for documents table
+- **Key Features**:
+  - Multi-method PDF container detection
+  - URL decoding for non-ASCII filenames
+  - Actual file size calculation (not estimated)
+  - Document categorization and tagging
+  - Publication date extraction from content
+- **Output Files**:
+  - Downloaded PDFs in `documents/` folder
+  - `insert_publications.sql` with document records
+  - `update_queries.sql` for title corrections
+- **Dependencies**: BeautifulSoup4, requests, urllib.parse, pathlib
+
+#### `documents_scrapper/update_document_names.py`
+**Primary Function**: Document title and metadata updater
+- **What it does**:
+  - Updates document titles from generic "Document X" to actual filenames
+  - Handles Nepali text encoding in database updates
+  - Generates UPDATE queries for existing records
+  - Maintains document metadata consistency
+- **Key Features**:
+  - JSONB field updates for multilingual titles
+  - Batch update operations for performance
+  - Unicode text handling for Nepali content
+  - Database transaction safety
+- **Output Files**:
+  - `update_queries.sql` with title update statements
+- **Dependencies**: json, pathlib
+
+### **SQL Files**
+
+#### `employees_media/departments.sql`
+**Primary Function**: Department table creation and data insertion
+- **What it contains**:
+  - CREATE TABLE statement for departments with proper schema
+  - INSERT statements for all PPL Madhesh departments
+  - JSONB fields for bilingual department names (English/Nepali)
+  - Foreign key constraints and indexing
+- **Schema Features**:
+  - UUID primary keys for departments
+  - NOT NULL constraints on essential fields
+  - JSONB columns for multilingual support
+  - Proper timestamp fields (createdAt, updatedAt)
+
+#### `employees_media/insert_employees_updated.sql`
+**Primary Function**: Complete employee records insertion
+- **What it contains**:
+  - INSERT statements for all scraped employees
+  - Employee personal information with bilingual names
+  - Department associations via foreign keys
+  - Contact information and job titles
+  - photoMediaId mappings to media table
+- **Key Features**:
+  - JSONB formatting for names and titles
+  - Department relationship maintenance
+  - Contact information validation
+  - Proper NULL handling for missing data
+
+#### `employees_media/insert_media_b2_updated.sql`
+**Primary Function**: Media files records with Backblaze B2 integration
+- **What it contains**:
+  - INSERT statements for all downloaded media files
+  - Backblaze B2 cloud storage URLs
+  - File metadata (size, type, dimensions)
+  - Category-based organization records
+  - Original filename preservation
+- **Key Features**:
+  - B2 bucket URL formatting
+  - File size and type validation
+  - Category assignment (employees, gallery, sliders, etc.)
+  - Metadata extraction and storage
+
+#### `employees_media/update_employee_photos.sql`
+**Primary Function**: Employee-photo relationship updates
+- **What it contains**:
+  - UPDATE statements linking employees to their photos
+  - photoMediaId assignments for proper relationships
+  - Photo verification and validation updates
+- **Key Features**:
+  - Foreign key relationship updates
+  - Photo existence validation
+  - Batch update operations for performance
+
+#### `documents_scrapper/update_queries.sql`
+**Primary Function**: Document title and metadata corrections
+- **What it contains**:
+  - UPDATE statements changing titles from "Document X" to actual names
+  - Nepali filename handling in JSONB fields
+  - Document metadata corrections
+  - Timestamp updates for modification tracking
+- **Key Features**:
+  - Unicode text handling for Nepali content
+  - JSONB field updates with proper escaping
+  - Bulk update operations
+  - Transaction safety measures
+
+### **Configuration and Support Files**
+
+#### `requirements.txt`
+**Primary Function**: Python dependency management
+- **What it contains**:
+  - All required Python packages with specific versions
+  - Organized by functionality (web scraping, storage, utilities)
+  - Development and runtime dependencies
+- **Categories**:
+  - Web scraping: beautifulsoup4, requests, soupsieve
+  - Cloud storage: b2, b2sdk
+  - Utilities: tqdm, tabulate, arrow
+  - Type hints: typing_extensions, annotated-types
+
+#### `.gitignore`
+**Primary Function**: Version control exclusions
+- **What it excludes**:
+  - Virtual environment files (`myvenv/`)
+  - Downloaded media and documents
+  - Cache and temporary files
+  - Environment variables and secrets
+  - IDE-specific files
+
+#### `myvenv/`
+**Primary Function**: Python virtual environment
+- **What it contains**:
+  - Isolated Python installation
+  - All project dependencies
+  - Python executables and scripts
+  - Package installations and configurations
+
+### **Storage Directories**
+
+#### `assets_employees_media/`
+**Primary Function**: Downloaded media files storage
+- **Organization**:
+  - `employees/`: Employee profile photos
+  - `gallery/`: Website gallery images  
+  - `sliders/`: Homepage slider images
+  - `logos/`: Organization logos and branding
+  - `misc/`: Other miscellaneous images
+- **File Naming**: `{timestamp}-{hash}-{description}.{ext}`
+
+#### `documents/`
+**Primary Function**: PDF publications storage
+- **Organization**:
+  - All PDFs with systematic naming
+  - Original Nepali filenames preserved in database
+  - File sizes accurately calculated
+- **File Types**: Government documents, forms, policies, reports
+
+### **Legacy and Utility Files**
+
+#### `employees_media/scapper.py` (Deprecated)
+**Primary Function**: Original scraping script (no longer used)
+- **Status**: Legacy code maintained for reference
+- **Replaced by**: `media_scraper.py` with enhanced functionality
+- **Note**: Contains original scraping logic before optimization
+
+## 🔄 File Interaction Flow
+
+### Data Processing Pipeline:
+1. **Scraping Phase**: `media_scraper.py` + `pdf_publications_scraper.py`
+2. **Organization Phase**: `reorganize_and_update.py` + `rename_employees.py`
+3. **Database Phase**: SQL files executed in sequence
+4. **Verification Phase**: `update_document_names.py` + photo mapping scripts
+
+### Database Relationship Flow:
+1. **departments.sql** → Creates department structure
+2. **insert_employees_updated.sql** → Adds employees with dept references
+3. **insert_media_b2_updated.sql** → Creates media records
+4. **update_employee_photos.sql** → Links employees to photos
+5. **update_queries.sql** → Finalizes document metadata
+
 ## 🌐 Supported Website Sections
 
 ### Employee Data
